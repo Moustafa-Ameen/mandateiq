@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MandateIQ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/dashboard/styles.css">
+</head>
+<body>
+<aside class="sidebar">
+    <div class="logo-row">
+        <span class="logo-accent"></span>
+        <div>
+            <h1>MandateIQ</h1>
+            <p>Suitability command center</p>
+        </div>
+    </div>
+
+    <section class="sidebar-section">
+        <div class="sidebar-label">
+            <span>Advisor Access</span>
+            <strong id="sessionState">Offline</strong>
+        </div>
+        <label>Email<input id="email" type="email" value="me@example.com" autocomplete="email"></label>
+        <label>Password<input id="password" type="password" value="Password123!" autocomplete="current-password"></label>
+        <div class="auth-actions">
+            <button id="loginBtn">Log in</button>
+            <button id="registerBtn">Register</button>
+        </div>
+        <button id="logoutBtn" class="sidebar-link">Clear session</button>
+    </section>
+
+    <section class="sidebar-section client-book">
+        <div class="sidebar-label">
+            <span>Client Book</span>
+            <button id="refreshClientsBtn" class="icon-button" title="Refresh clients">&#8635;</button>
+        </div>
+        <div id="clientList" class="client-list muted">No clients loaded</div>
+    </section>
+
+    <a class="api-console" href="/swagger-ui.html" target="_blank" rel="noreferrer">Open API Console</a>
+</aside>
+
+<main class="app-main">
+    <header class="top-nav">
+        <div class="ticker-strip" aria-label="Market signals">
+            <span>EQUITY <strong class="positive">+0.82%</strong></span>
+            <span>GCC <strong class="positive">+0.31%</strong></span>
+            <span>BONDS <strong class="negative">-0.08%</strong></span>
+            <span>CASH <strong class="positive">5.12%</strong></span>
+            <span>ALTS <strong class="positive">+0.44%</strong></span>
+            <span>RE <strong class="negative">-0.16%</strong></span>
+        </div>
+        <div class="top-actions">
+            <button id="createClientBtn" class="ghost-button">Create Client</button>
+            <button id="runDemoBtn" class="primary-button">Build Demo Mandate</button>
+            <button id="loadEverythingBtn" class="ghost-button">Refresh View</button>
+        </div>
+    </header>
+
+    <nav class="page-tabs" aria-label="Portfolio sections">
+        <a href="#profile" data-page="profile">Client Profile</a>
+        <a href="#overview" data-page="overview">Portfolio Overview</a>
+        <a href="#drift" data-page="drift">Drift Analysis</a>
+        <a href="#trades" data-page="trades">Trades</a>
+    </nav>
+
+    <section class="breadcrumb-bar">
+        <div id="breadcrumb">Clients / <span id="breadcrumbClient">No Client</span> / Portfolio View</div>
+        <div class="breadcrumb-meta">
+            <span id="lastUpdated" class="status-badge">Last updated -</span>
+            <span id="notice" class="status-badge">Risk scoring updates on creation</span>
+        </div>
+    </section>
+
+    <section class="page-shell">
+        <div class="page" id="page-profile">
+            <section class="card profile-summary-card">
+                <div class="card-label">Client Summary</div>
+                <div class="profile-summary">
+                    <div>
+                        <span class="summary-label">Client</span>
+                        <strong id="profileClientName">No client selected</strong>
+                    </div>
+                    <div>
+                        <span class="summary-label">Risk Category</span>
+                        <span id="profileRiskCategory" class="risk-pill">-</span>
+                    </div>
+                    <div>
+                        <span class="summary-label">Risk Score</span>
+                        <strong id="profileRiskScore" class="numeric-value">-</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card questionnaire-card">
+                <div class="card-label">Questionnaire Inputs</div>
+                <div class="form-grid">
+                    <label>Name<input id="clientName" value="Aisha Rahman"></label>
+                    <label>Email<input id="clientEmail" value="aisha@example.com"></label>
+                    <label>Country<input id="clientCountry" value="United Arab Emirates"></label>
+                    <label>Age<input id="clientAge" type="number" value="42"></label>
+                    <label>Horizon
+                        <select id="investmentHorizon">
+                            <option value="LONG">Long</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="SHORT">Short</option>
+                        </select>
+                    </label>
+                    <label>Liquidity
+                        <select id="liquidityNeeds">
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LOW">Low</option>
+                            <option value="HIGH">High</option>
+                        </select>
+                    </label>
+                    <label>Income Stability
+                        <select id="incomeStability">
+                            <option value="HIGH">High</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LOW">Low</option>
+                        </select>
+                    </label>
+                    <label>Risk Tolerance
+                        <select id="riskTolerance">
+                            <option value="HIGH">High</option>
+                            <option value="VERY_HIGH">Very High</option>
+                            <option value="MEDIUM">Medium</option>
+                            <option value="LOW">Low</option>
+                        </select>
+                    </label>
+                    <label>Objective
+                        <select id="investmentObjective">
+                            <option value="CAPITAL_GROWTH">Capital Growth</option>
+                            <option value="BALANCED_GROWTH">Balanced Growth</option>
+                            <option value="INCOME">Income</option>
+                            <option value="CAPITAL_PRESERVATION">Capital Preservation</option>
+                            <option value="SPECULATION">Speculation</option>
+                        </select>
+                    </label>
+                </div>
+            </section>
+        </div>
+
+        <div class="page" id="page-overview">
+            <section class="client-zone">
+                <section class="card hero-card">
+                    <div class="card-label">Client Manager</div>
+                    <div class="hero-content">
+                        <div class="client-identity">
+                            <h2 id="pageTitle">Select or create a client</h2>
+                            <span id="riskCategory" class="risk-pill">-</span>
+                        </div>
+                        <div class="hero-stats">
+                            <div class="stat-block">
+                                <span>Risk Score</span>
+                                <strong id="riskScore">-</strong>
+                            </div>
+                            <div class="stat-block">
+                                <span>Portfolio Value</span>
+                                <strong id="portfolioValue" class="positive-figure">$0</strong>
+                            </div>
+                            <div class="stat-block">
+                                <span>Drift Status</span>
+                                <strong id="driftStatus" class="drift-status-pill">Not Run</strong>
+                            </div>
+                        </div>
+                        <div class="donut-area">
+                            <div id="allocationDonut" class="donut"></div>
+                            <div id="allocationLegend" class="legend muted">No holdings loaded</div>
+                        </div>
+                    </div>
+                </section>
+
+                <aside class="card action-panel">
+                    <div class="card-label">Current Exposure</div>
+                    <button id="saveAllocationBtn" class="ghost-button">Save Target</button>
+                    <button id="addSampleHoldingsBtn" class="ghost-button">Add Demo Holdings</button>
+                    <button id="loadAllocationBtn" class="ghost-button">Refresh Exposure</button>
+                    <button id="loadDriftBtn" class="primary-button">Run Drift</button>
+                    <button id="loadRecommendationsBtn" class="rebalance-button">Generate Rebalance</button>
+                </aside>
+            </section>
+
+            <section class="card table-card">
+                <div class="table-header-bar">
+                    <div class="card-label">Holdings</div>
+                    <button id="loadHoldingsBtn" class="ghost-button compact-button">Refresh</button>
+                </div>
+                <form id="holdingForm" class="inline-form">
+                    <label>Symbol<input id="holdingSymbol" value="GLD"></label>
+                    <label>Name<input id="holdingName" value="Gold ETF"></label>
+                    <label>Asset Class
+                        <select id="holdingAssetClass">
+                            <option value="GLOBAL_EQUITY">Global Equity</option>
+                            <option value="GCC_EQUITY">GCC Equity</option>
+                            <option value="BONDS">Bonds</option>
+                            <option value="CASH">Cash</option>
+                            <option value="ALTERNATIVES">Alternatives</option>
+                            <option value="REAL_ESTATE">Real Estate</option>
+                        </select>
+                    </label>
+                    <label>Value<input id="holdingMarketValue" type="number" min="0.01" step="0.01" value="5000"></label>
+                    <label>Currency<input id="holdingCurrency" value="USD" maxlength="3"></label>
+                    <button id="addHoldingBtn" class="primary-button" type="submit">Add Holding</button>
+                </form>
+                <div id="holdingsList" class="table-wrap muted">No holdings yet</div>
+            </section>
+        </div>
+
+        <div class="page" id="page-drift">
+            <section class="two-column">
+                <section class="card">
+                    <div class="card-label">Mandate Target</div>
+                    <div id="targetAllocation" class="allocation-list"></div>
+                </section>
+
+                <section class="card">
+                    <div class="card-label">Drift: Target vs Current</div>
+                    <div id="driftReport" class="drift-list muted">No drift report yet</div>
+                </section>
+            </section>
+        </div>
+
+        <div class="page" id="page-trades">
+            <section class="card">
+                <div class="card-label">Rebalancing Recommendations</div>
+                <div id="recommendations" class="ticket-grid muted">No recommendations generated</div>
+            </section>
+
+            <section class="card table-card">
+                <div class="table-header-bar">
+                    <div class="card-label">Transactions</div>
+                    <div class="table-actions">
+                        <button id="loadTransactionsBtn" class="icon-button" title="Refresh transactions">&#8635;</button>
+                    </div>
+                </div>
+                <form id="transactionForm" class="inline-form transaction-form">
+                    <label>Type
+                        <select id="transactionType">
+                            <option value="DEPOSIT">Deposit</option>
+                            <option value="WITHDRAWAL">Withdrawal</option>
+                            <option value="BUY">Buy</option>
+                            <option value="SELL">Sell</option>
+                            <option value="FEE">Fee</option>
+                            <option value="DIVIDEND">Dividend</option>
+                        </select>
+                    </label>
+                    <label>Symbol<input id="transactionSymbol" value="CASH"></label>
+                    <label>Asset Class
+                        <select id="transactionAssetClass">
+                            <option value="CASH">Cash</option>
+                            <option value="GLOBAL_EQUITY">Global Equity</option>
+                            <option value="GCC_EQUITY">GCC Equity</option>
+                            <option value="BONDS">Bonds</option>
+                            <option value="ALTERNATIVES">Alternatives</option>
+                            <option value="REAL_ESTATE">Real Estate</option>
+                        </select>
+                    </label>
+                    <label>Amount<input id="transactionAmount" type="number" min="0.01" step="0.01" value="10000"></label>
+                    <label>Currency<input id="transactionCurrency" value="USD" maxlength="3"></label>
+                    <label>Description<input id="transactionDescription" value="Client-directed deposit"></label>
+                    <button id="recordTransactionBtn" class="primary-button" type="submit">Record</button>
+                </form>
+                <div id="transactions" class="table-wrap muted">No transactions loaded</div>
+            </section>
+        </div>
+    </section>
+</main>
+
+<span id="selectedClientName" class="visually-hidden">No client selected</span>
+<span id="clientCountryBadge" class="visually-hidden">No country</span>
+<div id="riskMeterFill" class="visually-hidden"></div>
+
+<script src="/dashboard/app.js"></script>
+</body>
+</html>
