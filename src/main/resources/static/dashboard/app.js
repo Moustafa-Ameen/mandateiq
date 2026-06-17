@@ -31,6 +31,31 @@ const sampleHoldings = [
 
 const $ = (id) => document.getElementById(id);
 
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll("\"", "&quot;")
+        .replaceAll("'", "&#39;");
+}
+
+function classToken(value) {
+    return String(value ?? "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+}
+
+function boundedPercent(value) {
+    const number = Number(value || 0);
+    if (!Number.isFinite(number)) {
+        return 0;
+    }
+    return Math.max(0, Math.min(100, number));
+}
+
+function colorFor(assetClass) {
+    return colors[assetClass] || "var(--text-muted)";
+}
+
 const demoClient = {
     name: "Aisha Rahman",
     email: "aisha@example.com",
@@ -243,9 +268,9 @@ function renderClients(clients) {
 
     list.className = "client-list";
     list.innerHTML = clients.map((client) => `
-        <div class="client-card ${client.id === state.selectedClientId ? "active" : ""}" data-client-id="${client.id}" tabindex="0">
-            <strong>${client.name}</strong>
-            <span>${client.id.slice(0, 8).toUpperCase()} / ${formatLabel(client.riskCategory)}</span>
+        <div class="client-card ${client.id === state.selectedClientId ? "active" : ""}" data-client-id="${escapeHtml(client.id)}" tabindex="0">
+            <strong>${escapeHtml(client.name)}</strong>
+            <span>${escapeHtml(client.id.slice(0, 8).toUpperCase())} / ${escapeHtml(formatLabel(client.riskCategory))}</span>
         </div>
     `).join("");
 
@@ -335,9 +360,9 @@ async function loadTargetAllocation() {
 function renderTarget(allocations) {
     $("targetAllocation").innerHTML = allocations.map((slice) => `
         <div class="allocation-row">
-            <span>${formatLabel(slice.assetClass)}</span>
+            <span>${escapeHtml(formatLabel(slice.assetClass))}</span>
             <div class="progress-track">
-                <div class="progress-fill" style="width:${slice.percentage}%; background:${colors[slice.assetClass]}"></div>
+                <div class="progress-fill" style="width:${boundedPercent(slice.percentage)}%; background:${colorFor(slice.assetClass)}"></div>
             </div>
             <strong>${pct(slice.percentage)}</strong>
         </div>
@@ -412,10 +437,10 @@ async function loadHoldings() {
             <tbody>
             ${holdings.map((holding) => `
                 <tr>
-                    <td class="ticker-symbol">${holding.symbol}</td>
-                    <td>${formatLabel(holding.assetClass)}</td>
+                    <td class="ticker-symbol">${escapeHtml(holding.symbol)}</td>
+                    <td>${escapeHtml(formatLabel(holding.assetClass))}</td>
                     <td class="currency-value">${money(holding.marketValue)}</td>
-                    <td>${holding.name}</td>
+                    <td>${escapeHtml(holding.name)}</td>
                 </tr>
             `).join("")}
             </tbody>
@@ -443,15 +468,15 @@ function renderDonut(allocations) {
     let cursor = 0;
     const stops = allocations.map((item) => {
         const start = cursor;
-        cursor += Number(item.percentage || 0);
-        return `${colors[item.assetClass]} ${start}% ${cursor}%`;
+        cursor += boundedPercent(item.percentage);
+        return `${colorFor(item.assetClass)} ${start}% ${cursor}%`;
     }).join(", ");
     donut.style.background = `conic-gradient(${stops})`;
     legend.className = "legend";
     legend.innerHTML = allocations.map((item) => `
         <div class="legend-row">
-            <span class="swatch" style="background:${colors[item.assetClass]}"></span>
-            <span>${formatLabel(item.assetClass)}</span>
+            <span class="swatch" style="background:${colorFor(item.assetClass)}"></span>
+            <span>${escapeHtml(formatLabel(item.assetClass))}</span>
             <strong>${pct(item.percentage)}</strong>
         </div>
     `).join("");
@@ -469,13 +494,13 @@ async function loadDrift() {
         const deltaPrefix = delta >= 0 ? "+" : "-";
         return `
             <div class="drift-row">
-                <span class="asset-name">${formatLabel(line.assetClass)}</span>
+                <span class="asset-name">${escapeHtml(formatLabel(line.assetClass))}</span>
                 <div class="dual-bars">
                     <div class="drift-track">
-                        <div class="target-fill" style="width:${line.targetPercentage}%"></div>
+                        <div class="target-fill" style="width:${boundedPercent(line.targetPercentage)}%"></div>
                     </div>
                     <div class="drift-track">
-                        <div class="current-fill" style="width:${line.currentPercentage}%; background:${colors[line.assetClass]}"></div>
+                        <div class="current-fill" style="width:${boundedPercent(line.currentPercentage)}%; background:${colorFor(line.assetClass)}"></div>
                     </div>
                 </div>
                 <span class="delta ${deltaClass}">${deltaPrefix}${pct(Math.abs(delta))}</span>
@@ -503,14 +528,14 @@ async function loadRecommendations() {
 
     target.className = "ticket-grid";
     target.innerHTML = data.adjustments.map((item) => `
-        <article class="ticket ${item.action.toLowerCase()}">
+        <article class="ticket ${classToken(item.action)}">
             <div class="ticket-heading">
-                <span class="action-badge ${item.action.toLowerCase()}">${item.action}</span>
-                <span class="asset">${formatLabel(item.assetClass)}</span>
+                <span class="action-badge ${classToken(item.action)}">${escapeHtml(item.action)}</span>
+                <span class="asset">${escapeHtml(formatLabel(item.assetClass))}</span>
             </div>
             <div class="amount">${money(item.amount)}</div>
-            <p class="rationale">${formatRecommendationText(item.explanation)}</p>
-            ${item.suitabilityWarnings?.length ? `<div class="warning-strip">${item.suitabilityWarnings.map(formatRecommendationText).join(" ")}</div>` : ""}
+            <p class="rationale">${escapeHtml(formatRecommendationText(item.explanation))}</p>
+            ${item.suitabilityWarnings?.length ? `<div class="warning-strip">${item.suitabilityWarnings.map(formatRecommendationText).map(escapeHtml).join(" ")}</div>` : ""}
         </article>
     `).join("");
     updateTimestamp();
@@ -576,10 +601,10 @@ async function loadTransactions() {
             <tbody>
             ${data.transactions.map((item) => `
                 <tr>
-                    <td><span class="transaction-badge ${item.type.toLowerCase()}">${formatLabel(item.type)}</span></td>
-                    <td>${item.assetClass ? formatLabel(item.assetClass) : "-"}</td>
+                    <td><span class="transaction-badge ${classToken(item.type)}">${escapeHtml(formatLabel(item.type))}</span></td>
+                    <td>${item.assetClass ? escapeHtml(formatLabel(item.assetClass)) : "-"}</td>
                     <td class="currency-value">${money(item.amount)}</td>
-                    <td>${item.description || ""}</td>
+                    <td>${escapeHtml(item.description || "")}</td>
                 </tr>
             `).join("")}
             </tbody>

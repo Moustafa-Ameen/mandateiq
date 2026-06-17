@@ -11,7 +11,7 @@
     --text-primary: #F1F5F9;
     --text-secondary: #94A3B8;
     --text-muted: #5B6B89;
-    --radius-card: 10px;
+    --radius-card: 8px;
     --radius-input: 6px;
     --radius-pill: 999px;
     --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1009,11 +1009,25 @@ tbody tr:hover {
 
     .app-main {
         margin-left: 0;
+        padding-top: 0;
     }
 
     .top-nav,
     .page-tabs {
-        left: 0;
+        position: static;
+        height: auto;
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+
+    .top-nav {
+        flex-wrap: wrap;
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    .page-tabs {
+        overflow-x: auto;
     }
 
     .client-zone,

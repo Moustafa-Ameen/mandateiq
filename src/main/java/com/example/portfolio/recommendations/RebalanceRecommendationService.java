@@ -5,9 +5,11 @@ import com.example.portfolio.clients.ClientProfile;
 import com.example.portfolio.clients.InvestmentHorizon;
 import com.example.portfolio.clients.LiquidityNeeds;
 import com.example.portfolio.clients.ClientService;
+import com.example.portfolio.common.ApiException;
 import com.example.portfolio.common.AssetClass;
 import com.example.portfolio.common.RiskCategory;
 import com.example.portfolio.drift.DriftService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +44,9 @@ public class RebalanceRecommendationService {
         ClientProfile client = clientService.getOwnedClient(advisorId, clientId);
         DriftService.PortfolioSnapshot snapshot = driftService.portfolioSnapshot(clientId);
         Map<AssetClass, BigDecimal> target = driftService.targetAllocationMap(clientId);
+        if (target.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Target allocation is not set for this client");
+        }
 
         List<RebalanceAdjustment> adjustments = Arrays.stream(AssetClass.values())
                 .map(assetClass -> adjustment(client, assetClass, snapshot, target))

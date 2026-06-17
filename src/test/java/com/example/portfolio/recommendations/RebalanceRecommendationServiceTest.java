@@ -10,6 +10,7 @@ import com.example.portfolio.clients.InvestmentHorizon;
 import com.example.portfolio.clients.InvestmentObjective;
 import com.example.portfolio.clients.LiquidityNeeds;
 import com.example.portfolio.clients.RiskTolerance;
+import com.example.portfolio.common.ApiException;
 import com.example.portfolio.common.AssetClass;
 import com.example.portfolio.drift.DriftService;
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import java.util.UUID;
 
 import static com.example.portfolio.recommendations.RebalanceDtos.RecommendationAction.BUY;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -63,6 +65,25 @@ class RebalanceRecommendationServiceTest {
                     assertThat(adjustment.amount()).isEqualByComparingTo("10000.00");
                     assertThat(adjustment.suitabilityWarnings()).hasSize(2);
                 });
+    }
+
+    @Test
+    void rejectsRecommendationsWithoutTargetAllocation() {
+        UUID advisorId = UUID.randomUUID();
+        UUID clientId = UUID.randomUUID();
+        ClientProfile client = conservativeShortHorizonClient();
+        when(clientService.getOwnedClient(advisorId, clientId)).thenReturn(client);
+        when(driftService.portfolioSnapshot(clientId)).thenReturn(new DriftService.PortfolioSnapshot(
+                BigDecimal.valueOf(100000),
+                Map.of(AssetClass.CASH, BigDecimal.valueOf(100000)),
+                Map.of(AssetClass.CASH, BigDecimal.valueOf(100))
+        ));
+        when(driftService.targetAllocationMap(clientId)).thenReturn(Map.of());
+        RebalanceRecommendationService service = new RebalanceRecommendationService(clientService, driftService, auditService);
+
+        assertThatThrownBy(() -> service.recommend(advisorId, clientId))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("Target allocation is not set");
     }
 
     private ClientProfile conservativeShortHorizonClient() {

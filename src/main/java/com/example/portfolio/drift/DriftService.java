@@ -2,10 +2,12 @@ package com.example.portfolio.drift;
 
 import com.example.portfolio.allocation.TargetAllocationRepository;
 import com.example.portfolio.clients.ClientService;
+import com.example.portfolio.common.ApiException;
 import com.example.portfolio.common.AssetClass;
 import com.example.portfolio.holdings.Holding;
 import com.example.portfolio.holdings.HoldingRepository;
 import com.example.portfolio.audit.AuditService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -78,6 +80,9 @@ public class DriftService {
         Map<AssetClass, BigDecimal> target = new EnumMap<>(AssetClass.class);
         targetAllocationRepository.findByClientId(clientId)
                 .forEach(allocation -> target.put(allocation.getAssetClass(), allocation.getPercentage()));
+        if (target.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Target allocation is not set for this client");
+        }
         return target;
     }
 
