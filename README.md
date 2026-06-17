@@ -2,6 +2,12 @@
 
 MandateIQ is a Spring Boot wealth-management platform for advisor-led suitability checks, portfolio drift monitoring, transaction review, and rebalancing recommendations.
 
+**Live Demo:** [https://mandateiq-production.up.railway.app/dashboard/](https://mandateiq-production.up.railway.app/dashboard/)
+
+**API Docs:** [https://mandateiq-production.up.railway.app/swagger-ui.html](https://mandateiq-production.up.railway.app/swagger-ui.html)
+
+> Demo note: MandateIQ is a portfolio project built for mock advisor/client workflows. Do not enter real client or financial data.
+
 ## Why This Project Exists
 
 This project is designed as a portfolio-quality full-stack backend sample: realistic enough to show domain modeling, validation, security, persistence, auditability, automated tests, and a polished advisor dashboard without becoming over-engineered.
@@ -56,7 +62,13 @@ Entities stay behind DTOs, and controllers delegate business behavior to service
 
 ## API Documentation
 
-When the app is running:
+Public deployment:
+
+- Dashboard: `https://mandateiq-production.up.railway.app/dashboard/`
+- Swagger UI: `https://mandateiq-production.up.railway.app/swagger-ui.html`
+- OpenAPI JSON: `https://mandateiq-production.up.railway.app/v3/api-docs`
+
+When running locally:
 
 - Dashboard: `http://localhost:8080/dashboard/`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
@@ -222,6 +234,10 @@ mvn verify
 ```
 
 Covered areas include risk scoring, allocation totals, allocation suitability, transaction immutability, drift calculation, rebalancing warnings, and protected endpoint access.
+
+## Author
+
+Built by Moustafa Ameen.
 
 ## Future Improvements
 
