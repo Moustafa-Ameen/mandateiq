@@ -1,36 +1,78 @@
 # MandateIQ
 
+[![CI](https://github.com/Moustafa-Ameen/mandateiq/actions/workflows/ci.yml/badge.svg)](https://github.com/Moustafa-Ameen/mandateiq/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Flyway-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)
+
 MandateIQ is a Spring Boot wealth-management platform for advisor-led suitability checks, portfolio drift monitoring, transaction review, and rebalancing recommendations.
 
-**Live Demo:** [https://mandateiq-production.up.railway.app/dashboard/](https://mandateiq-production.up.railway.app/dashboard/)
+This is my strongest backend portfolio project: it shows realistic domain modeling, secured REST APIs, PostgreSQL persistence, schema migrations, automated tests, CI, API documentation, Docker deployment, and a live advisor dashboard.
 
-**API Docs:** [https://mandateiq-production.up.railway.app/swagger-ui.html](https://mandateiq-production.up.railway.app/swagger-ui.html)
+## Live Links
 
-> Demo note: MandateIQ is a portfolio project built for mock advisor/client workflows. Do not enter real client or financial data.
+- Live dashboard: [mandateiq-production.up.railway.app/dashboard](https://mandateiq-production.up.railway.app/dashboard/)
+- Swagger UI: [mandateiq-production.up.railway.app/swagger-ui.html](https://mandateiq-production.up.railway.app/swagger-ui.html)
+- OpenAPI JSON: [mandateiq-production.up.railway.app/v3/api-docs](https://mandateiq-production.up.railway.app/v3/api-docs)
 
-## Why This Project Exists
+> Demo note: MandateIQ is a portfolio project built for mock advisor/client workflows. Do not enter real client, financial, or personal data.
 
-This project is designed as a portfolio-quality full-stack backend sample: realistic enough to show domain modeling, validation, security, persistence, auditability, automated tests, and a polished advisor dashboard without becoming over-engineered.
+## Recruiter Snapshot
 
-## Features
+| Area | Evidence |
+| --- | --- |
+| Backend depth | Java 21, Spring Boot 3.3, REST controllers, service layer, DTOs, validation, exception handling |
+| Security | JWT authentication, Spring Security, advisor ownership checks, protected endpoints |
+| Data | PostgreSQL, Flyway migrations, seeded demo data, JPA entities/repositories |
+| Domain logic | risk scoring, allocation suitability, portfolio drift, rebalancing recommendations, immutable ledger |
+| Quality | GitHub Actions CI, Maven verify, unit tests, security tests, Flyway/Postgres integration test |
+| Deployment | Dockerfile, Docker Compose, Railway deployment, public Swagger docs, built-in dashboard |
+
+## What It Does
+
+MandateIQ models a simplified advisor workflow:
+
+1. Register or log in as an advisor.
+2. Create a client profile and questionnaire-based risk category.
+3. Define a target allocation across six asset classes.
+4. Add holdings and calculate current exposure.
+5. Run a target-vs-current portfolio drift report.
+6. Generate suitability-aware rebalance recommendations.
+7. Record and reverse transactions through an immutable ledger.
+8. Audit important advisor actions.
+
+## Core Features
 
 - JWT advisor authentication with register/login endpoints
 - Client CRUD with questionnaire-based risk scoring
 - Risk categories: `CONSERVATIVE`, `BALANCED`, `GROWTH`, `AGGRESSIVE`
 - Target allocation management across six asset classes
-- Allocation total validation and suitability rules by client risk category
+- Allocation total validation and suitability checks by client risk category
 - Holdings capture with current portfolio value and allocation percentages
 - Immutable transaction ledger with reversal transactions
-- Portfolio drift reports using a configurable threshold, defaulting to `5%`
+- Portfolio drift reports with configurable threshold, defaulting to `5%`
 - Rebalancing recommendations with suitability warnings
 - Audit logs for important advisor actions
-- Animated MandateIQ advisor dashboard for the main portfolio workflow
+- Built-in animated advisor dashboard served by Spring Boot
 - Flyway-managed PostgreSQL schema and seed data
 - Swagger/OpenAPI documentation
-- JUnit 5 tests with Testcontainers dependencies ready for integration tests
 - Dockerfile, Docker Compose, and GitHub Actions CI
 
-## Architecture Overview
+## Architecture
+
+```mermaid
+graph TD
+    A[Advisor Dashboard] --> B[Spring MVC Controllers]
+    B --> C[Application Services]
+    C --> D[Domain Rules]
+    D --> E[JPA Repositories]
+    E --> F[(PostgreSQL)]
+    C --> G[Audit Log]
+    B --> H[Swagger / OpenAPI]
+    I[JWT Filter] --> B
+    J[Flyway Migrations] --> F
+```
 
 The code is organized by business capability:
 
@@ -39,26 +81,27 @@ The code is organized by business capability:
 - `risk`: questionnaire scoring and risk-category mapping
 - `allocation`: target allocations and suitability validation
 - `holdings`: portfolio holdings and current allocation calculations
-- `transactions`: immutable ledger and reversals
+- `transactions`: immutable ledger and reversal entries
 - `drift`: target-vs-current drift reports
 - `recommendations`: rebalancing suggestions and warnings
 - `audit`: action logging
-- `common`: shared enums, errors, and exception handling
+- `common`: shared enums, errors, exception handling, dashboard routing
 
-Entities stay behind DTOs, and controllers delegate business behavior to services.
+Controllers stay thin, entities stay behind DTOs, and business behavior is concentrated in services.
 
 ## Tech Stack
 
 - Java 21
-- Spring Boot 3.3
-- Spring Web, Spring Data JPA, Spring Security
+- Spring Boot 3.3.5
+- Spring Web, Spring Data JPA, Spring Security, Spring Validation
 - PostgreSQL
 - Flyway
 - JWT via JJWT
 - OpenAPI via springdoc
 - Maven
 - JUnit 5, Mockito, Spring Security Test, Testcontainers
-- Docker and Docker Compose
+- Docker, Docker Compose
+- GitHub Actions
 
 ## API Documentation
 
@@ -68,15 +111,15 @@ Public deployment:
 - Swagger UI: `https://mandateiq-production.up.railway.app/swagger-ui.html`
 - OpenAPI JSON: `https://mandateiq-production.up.railway.app/v3/api-docs`
 
-When running locally:
+Local development:
 
 - Dashboard: `http://localhost:8080/dashboard/`
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 
-## Dashboard
+## Dashboard Workflow
 
-The built-in dashboard is served by Spring Boot, so it does not need a separate frontend server.
+The dashboard is served by Spring Boot, so it does not require a separate frontend server.
 
 Open:
 
@@ -88,13 +131,13 @@ From there you can:
 
 - Register or log in as an advisor
 - Build a demo mandate in one click
-- Watch animated exposure, drift, and recommendation views update from live API data
+- Watch exposure, drift, and recommendation views update from live API data
 - Review client risk profile and mandate details
 - View a donut chart of current exposure
 - Compare target allocation against live holdings
-- Run a drift report with visual threshold status
+- Run a drift report with threshold status
 - Review buy/sell rebalance tickets
-- Record and view transaction ledger entries
+- Record and view ledger entries
 
 ## Setup
 
@@ -186,18 +229,6 @@ GET /api/v1/clients/{clientId}/drift?threshold=5
 Authorization: Bearer <token>
 ```
 
-Sample drift line:
-
-```json
-{
-  "assetClass": "GLOBAL_EQUITY",
-  "targetPercentage": 45.00,
-  "currentPercentage": 50.00,
-  "driftPercentage": 5.00,
-  "outsideThreshold": false
-}
-```
-
 Generate recommendations:
 
 ```http
@@ -205,21 +236,7 @@ GET /api/v1/clients/{clientId}/recommendations/rebalance
 Authorization: Bearer <token>
 ```
 
-Sample recommendation:
-
-```json
-{
-  "assetClass": "BONDS",
-  "action": "BUY",
-  "amount": 5000.00,
-  "currentPercentage": 15.00,
-  "targetPercentage": 20.00,
-  "explanation": "BUY 5000.00 of BONDS to move closer to the 20.00% target.",
-  "suitabilityWarnings": []
-}
-```
-
-## Testing
+## Testing and CI
 
 Run the test suite:
 
@@ -233,18 +250,28 @@ Run the full build:
 mvn verify
 ```
 
-Covered areas include risk scoring, allocation totals, allocation suitability, transaction immutability, drift calculation, rebalancing warnings, and protected endpoint access.
+CI runs `mvn --batch-mode verify` on pushes and pull requests to `main`.
 
-## Author
+Current coverage areas include:
 
-Built by Moustafa Ameen.
+- risk scoring
+- target allocation totals
+- allocation suitability
+- transaction immutability
+- drift calculation
+- rebalancing warnings
+- protected endpoint access
+- Flyway/PostgreSQL integration behavior
 
 ## Future Improvements
 
 - Add market price ingestion and automatic holding valuation
 - Add multi-currency FX conversion
-- Add full integration tests for PostgreSQL/Flyway through Testcontainers
+- Expand PostgreSQL/Flyway integration coverage through Testcontainers
 - Add pagination and filtering for large ledgers
 - Add role-based team permissions for advisor firms
 - Add generated API examples directly in OpenAPI annotations
-- Add screenshots of Swagger UI and sample API responses
+
+## Author
+
+Built by [Moustafa Ameen](https://github.com/Moustafa-Ameen).
