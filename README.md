@@ -8,13 +8,11 @@
 
 MandateIQ is a Spring Boot wealth-management platform for advisor-led suitability checks, portfolio drift monitoring, transaction review, and rebalancing recommendations.
 
-This is my strongest backend portfolio project: it shows realistic domain modeling, secured REST APIs, PostgreSQL persistence, schema migrations, automated tests, CI, API documentation, Docker deployment, and a live advisor dashboard.
+This is my strongest backend portfolio project: it shows realistic domain modeling, secured REST APIs, PostgreSQL persistence, schema migrations, automated tests, CI, API documentation, Docker deployment, and a built-in advisor dashboard.
 
-## Live Links
+## Run the Demo
 
-- Live dashboard: [mandateiq-production.up.railway.app/dashboard](https://mandateiq-production.up.railway.app/dashboard/)
-- Swagger UI: [mandateiq-production.up.railway.app/swagger-ui.html](https://mandateiq-production.up.railway.app/swagger-ui.html)
-- OpenAPI JSON: [mandateiq-production.up.railway.app/v3/api-docs](https://mandateiq-production.up.railway.app/v3/api-docs)
+There is no public deployment right now. Run it locally with `docker compose up --build`, then open the dashboard at `http://localhost:8080/dashboard/`. See [Setup](#setup) for details.
 
 > Demo note: MandateIQ is a portfolio project built for mock advisor/client workflows. Do not enter real client, financial, or personal data.
 
@@ -27,7 +25,7 @@ This is my strongest backend portfolio project: it shows realistic domain modeli
 | Data | PostgreSQL, Flyway migrations, seeded demo data, JPA entities/repositories |
 | Domain logic | risk scoring, allocation suitability, portfolio drift, rebalancing recommendations, immutable ledger |
 | Quality | GitHub Actions CI, Maven verify, unit tests, security tests, Flyway/Postgres integration test |
-| Deployment | Dockerfile, Docker Compose, Railway deployment, public Swagger docs, built-in dashboard |
+| Deployment | Dockerfile, Docker Compose, Railway deployment guide, Swagger docs, built-in dashboard |
 
 ## What It Does
 
@@ -104,12 +102,6 @@ Controllers stay thin, entities stay behind DTOs, and business behavior is conce
 - GitHub Actions
 
 ## API Documentation
-
-Public deployment:
-
-- Dashboard: `https://mandateiq-production.up.railway.app/dashboard/`
-- Swagger UI: `https://mandateiq-production.up.railway.app/swagger-ui.html`
-- OpenAPI JSON: `https://mandateiq-production.up.railway.app/v3/api-docs`
 
 Local development:
 
