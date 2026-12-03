@@ -141,6 +141,64 @@ function clearNotice() {
     $("notice").textContent = "Risk scoring updates on creation";
 }
 
+function relativeTime(isoString) {
+    if (!isoString) {
+        return "none";
+    }
+    const seconds = Math.max(0, Math.round((Date.now() - new Date(isoString).getTime()) / 1000));
+    if (seconds < 60) {
+        return "just now";
+    }
+    const units = [["d", 86400], ["h", 3600], ["m", 60]];
+    const [unit, size] = units.find(([, unitSeconds]) => seconds >= unitSeconds);
+    return `${Math.floor(seconds / size)}${unit} ago`;
+}
+
+function compactMoney(value) {
+    return Number(value || 0).toLocaleString(undefined, {
+        style: "currency",
+        currency: "USD",
+        notation: "compact",
+        maximumFractionDigits: 1
+    });
+}
+
+function renderSummary(summary) {
+    const strip = $("bookSummary");
+    if (!summary) {
+        strip.innerHTML = `<span class="ticker-empty">${state.token ? "Book summary unavailable" : "Log in to see your book"}</span>`;
+        return;
+    }
+    const countTone = (count) => (count > 0 ? "negative" : "positive");
+    const items = [
+        ["AUM", compactMoney(summary.totalAssetsUnderManagement), "", "Total market value of all client holdings"],
+        ["CLIENTS", `${summary.clientCount}`, "", `${summary.fundedClientCount} funded`],
+        ["OUTSIDE BAND", `${summary.clientsOutsideDriftBand}`, countTone(summary.clientsOutsideDriftBand),
+            `Funded clients drifted more than ${Number(summary.driftThresholdPercentage)}% from target in any asset class`],
+        ["UNSUITABLE", `${summary.clientsWithUnsuitableTarget}`, countTone(summary.clientsWithUnsuitableTarget),
+            "Saved targets that no longer pass the client's risk category"],
+        ["NO TARGET", `${summary.clientsWithoutTarget}`, summary.clientsWithoutTarget > 0 ? "warning-text" : "positive",
+            "Clients without a saved target allocation"],
+        ["LAST ACTIVITY", relativeTime(summary.lastActivityAt), "",
+            summary.lastActivityType ? formatLabel(summary.lastActivityType) : "No activity yet"]
+    ];
+    strip.innerHTML = items.map(([label, value, tone, title]) => `
+        <span title="${escapeHtml(title)}">${label} <strong class="${tone}">${escapeHtml(value)}</strong></span>
+    `).join("");
+}
+
+async function loadSummary() {
+    if (!state.token) {
+        renderSummary(null);
+        return;
+    }
+    try {
+        renderSummary(await request("/api/v1/advisor/summary"));
+    } catch {
+        renderSummary(null);
+    }
+}
+
 function updateTimestamp() {
     $("lastUpdated").textContent = `Last updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
 }
@@ -207,6 +265,9 @@ async function safely(action, button) {
 }
 
 function syncSession() {
+    if (!state.token) {
+        renderSummary(null);
+    }
     $("sessionState").textContent = state.token ? "Online" : "Offline";
     $("sessionState").classList.toggle("offline", !state.token);
 }
@@ -288,6 +349,7 @@ async function createClient() {
     localStorage.setItem("mandateIqSelectedClientId", client.id);
     notice(`Created ${client.name}`);
     await loadClients();
+    loadSummary();
     updateTimestamp();
 }
 
@@ -587,7 +649,7 @@ async function saveTarget() {
     state.savedTarget = normalizedTarget(state.target);
     updateTargetSummary();
     notice("Target allocation saved");
-    await Promise.allSettled([loadDrift(), loadRecommendations()]);
+    await Promise.allSettled([loadDrift(), loadRecommendations(), loadSummary()]);
     updateTimestamp();
 }
 
@@ -616,6 +678,7 @@ async function addSampleHoldings() {
     notice("Sample holdings added");
     await loadHoldings();
     await loadCurrentAllocation();
+    loadSummary();
     updateTimestamp();
 }
 
@@ -635,7 +698,7 @@ async function addHoldingFromForm(event) {
     notice(`Added holding ${symbol}`);
     await loadHoldings();
     await loadCurrentAllocation();
-    await Promise.allSettled([loadDrift(), loadRecommendations()]);
+    await Promise.allSettled([loadDrift(), loadRecommendations(), loadSummary()]);
     updateTimestamp();
 }
 
@@ -790,6 +853,7 @@ async function recordTransactionFromForm(event) {
     notice(`${formatLabel(transactionType)} transaction recorded`);
     await loadTransactions();
     await loadCurrentAllocation();
+    loadSummary();
     updateTimestamp();
 }
 
@@ -857,6 +921,7 @@ async function loadClientData() {
 }
 
 async function loadEverything() {
+    loadSummary();
     await loadClients();
     if (state.selectedClientId) {
         await loadClientData();
@@ -905,6 +970,7 @@ async function runDemo() {
     await loadDrift();
     await loadRecommendations();
     await ensureDeposit();
+    await loadSummary();
     notice("Demo mandate built");
 }
 
@@ -984,3 +1050,5 @@ updateTimestamp();
 if (state.token) {
     safely(loadEverything);
 }
+
+setInterval(loadSummary, 60000);

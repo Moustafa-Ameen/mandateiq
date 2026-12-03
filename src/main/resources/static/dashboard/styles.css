@@ -1265,3 +1265,13 @@ label + label.asset-label {
         gap: 10px;
     }
 }
+
+/* Book summary strip */
+.ticker-strip .ticker-empty {
+    color: var(--text-muted);
+    font-family: var(--sans);
+}
+
+.warning-text {
+    color: var(--warning) !important;
+}

@@ -46,13 +46,8 @@
 
 <main class="app-main">
     <header class="top-nav">
-        <div class="ticker-strip" aria-label="Market signals">
-            <span>EQUITY <strong class="positive">+0.82%</strong></span>
-            <span>GCC <strong class="positive">+0.31%</strong></span>
-            <span>BONDS <strong class="negative">-0.08%</strong></span>
-            <span>CASH <strong class="positive">5.12%</strong></span>
-            <span>ALTS <strong class="positive">+0.44%</strong></span>
-            <span>RE <strong class="negative">-0.16%</strong></span>
+        <div id="bookSummary" class="ticker-strip" aria-label="Book summary" aria-live="polite">
+            <span class="ticker-empty">Log in to see your book</span>
         </div>
         <div class="top-actions">
             <button id="createClientBtn" class="ghost-button">Create Client</button>
