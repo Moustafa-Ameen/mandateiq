@@ -4,6 +4,8 @@ import com.example.portfolio.allocation.AllocationDtos.AllocationSliceRequest;
 import com.example.portfolio.allocation.AllocationDtos.TargetAllocationRequest;
 import com.example.portfolio.allocation.TargetAllocationService;
 import com.example.portfolio.auth.AdvisorRepository;
+import com.example.portfolio.auth.AuthDtos.LoginRequest;
+import com.example.portfolio.auth.AuthService;
 import com.example.portfolio.common.AssetClass;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +45,14 @@ class FlywayPostgresIntegrationTest {
 
     @Autowired
     private TargetAllocationService targetAllocationService;
+
+    @Autowired
+    private AuthService authService;
+
+    @Test
+    void seededAdvisorCanLogInWithDocumentedPassword() {
+        assertThat(authService.login(new LoginRequest("advisor@example.com", "password")).token()).isNotBlank();
+    }
 
     @Test
     void appliesFlywayMigrationsAndLoadsSeedAdvisor() {
