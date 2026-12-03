@@ -47,6 +47,11 @@ async function main() {
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(outputDir, "trades.png") });
 
+    await page.goto(`${baseUrl}/dashboard/#activity`);
+    await page.selectOption("#activityScope", "all");
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: path.join(outputDir, "activity.png") });
+
     await browser.close();
     console.log(`Screenshots written to ${outputDir}`);
 }

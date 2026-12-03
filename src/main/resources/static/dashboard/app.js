@@ -274,7 +274,7 @@ function syncSession() {
 
 function currentPage() {
     const page = window.location.hash.replace("#", "");
-    return ["profile", "overview", "drift", "trades"].includes(page) ? page : "overview";
+    return ["profile", "overview", "drift", "trades", "activity"].includes(page) ? page : "overview";
 }
 
 function route() {
@@ -287,6 +287,9 @@ function route() {
     });
     if (!window.location.hash) {
         history.replaceState(null, "", "#overview");
+    }
+    if (activePage === "activity" && state.token) {
+        safely(loadActivity);
     }
 }
 
@@ -883,6 +886,7 @@ async function loadTransactions() {
         return;
     }
 
+    const reversedIds = new Set(data.transactions.map((item) => item.reversalOf).filter(Boolean));
     target.className = "table-wrap";
     target.innerHTML = `
         <table>
@@ -892,21 +896,147 @@ async function loadTransactions() {
                 <th>Asset Class</th>
                 <th class="right-align">Amount</th>
                 <th>Description</th>
+                <th>Date</th>
+                <th class="right-align">Action</th>
             </tr>
             </thead>
             <tbody>
             ${data.transactions.map((item) => `
-                <tr>
+                <tr class="${reversedIds.has(item.id) ? "is-reversed" : ""}">
                     <td><span class="transaction-badge ${classToken(item.type)}">${escapeHtml(formatLabel(item.type))}</span></td>
                     <td>${item.assetClass ? escapeHtml(formatLabel(item.assetClass)) : "-"}</td>
                     <td class="currency-value">${money(item.amount)}</td>
-                    <td>${escapeHtml(item.description || "")}</td>
+                    <td>${escapeHtml(shortenIds(item.description || ""))}</td>
+                    <td class="date-cell" title="${escapeHtml(new Date(item.createdAt).toLocaleString())}">${escapeHtml(shortDate(item.createdAt))}</td>
+                    <td class="right-align action-cell" data-transaction-id="${escapeHtml(item.id)}">${transactionAction(item, reversedIds)}</td>
                 </tr>
             `).join("")}
             </tbody>
         </table>
     `;
     updateTimestamp();
+}
+
+function shortenIds(text) {
+    return text.replace(/\b([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, (_, head) => head.toUpperCase());
+}
+
+function shortDate(isoString) {
+    if (!isoString) {
+        return "-";
+    }
+    return new Date(isoString).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function transactionAction(item, reversedIds) {
+    if (item.type === "REVERSAL") {
+        return `<span class="ledger-note">Reverses earlier entry</span>`;
+    }
+    if (reversedIds.has(item.id)) {
+        return `<span class="ledger-note">Reversed</span>`;
+    }
+    return `<button class="ghost-button compact-button" data-reverse="${escapeHtml(item.id)}">Reverse</button>`;
+}
+
+function openReversalForm(cell) {
+    const transactionId = cell.dataset.transactionId;
+    cell.innerHTML = `
+        <form class="reversal-form" data-reversal-form="${escapeHtml(transactionId)}">
+            <input name="reason" placeholder="Reason for reversal" aria-label="Reason for reversal" required maxlength="400">
+            <button type="submit" class="primary-button compact-button">Confirm</button>
+            <button type="button" class="ghost-button compact-button" data-cancel-reversal>Cancel</button>
+        </form>
+    `;
+    cell.querySelector("input").focus();
+}
+
+async function reverseTransaction(transactionId, reason) {
+    await request(`/api/v1/clients/${selectedClientId()}/transactions/${transactionId}/reversals`, {
+        method: "POST",
+        body: JSON.stringify({ reason })
+    });
+    notice("Transaction reversed");
+    await loadTransactions();
+    await Promise.allSettled([loadCurrentAllocation(), loadSummary(), currentPage() === "activity" ? loadActivity() : null]);
+}
+
+function bindLedgerActions() {
+    const ledger = $("transactions");
+    ledger.addEventListener("click", (event) => {
+        const reverseButton = event.target.closest("[data-reverse]");
+        if (reverseButton) {
+            openReversalForm(reverseButton.closest(".action-cell"));
+            return;
+        }
+        if (event.target.closest("[data-cancel-reversal]")) {
+            safely(loadTransactions);
+        }
+    });
+    ledger.addEventListener("submit", (event) => {
+        const form = event.target.closest("[data-reversal-form]");
+        if (!form) {
+            return;
+        }
+        event.preventDefault();
+        const reason = form.elements.reason.value.trim();
+        if (!reason) {
+            return;
+        }
+        safely(() => reverseTransaction(form.dataset.reversalForm, reason), form.querySelector("button[type=submit]"));
+    });
+}
+
+const activityLabels = {
+    CLIENT_CREATED: "Client created",
+    RISK_PROFILE_CALCULATED: "Risk profile",
+    TARGET_ALLOCATION_CHANGED: "Target changed",
+    TRANSACTION_ADDED: "Transaction",
+    TRANSACTION_REVERSED: "Reversal",
+    DRIFT_REPORT_GENERATED: "Drift report",
+    RECOMMENDATION_GENERATED: "Recommendations"
+};
+
+async function loadActivity() {
+    const target = $("activityFeed");
+    const allClients = $("activityScope").value === "all";
+    if (!allClients && !state.selectedClientId) {
+        target.className = "table-wrap muted";
+        target.innerHTML = `<div class="empty-state"><strong>No client selected</strong><p>Pick a client, or switch the scope to all clients.</p></div>`;
+        return;
+    }
+    const params = new URLSearchParams({ limit: "100", includeReportViews: String($("activityIncludeViews").checked) });
+    if (!allClients) {
+        params.set("clientId", state.selectedClientId);
+    }
+    const data = await request(`/api/v1/audit-logs?${params}`);
+    if (!data.entries.length) {
+        target.className = "table-wrap muted";
+        target.innerHTML = `<div class="empty-state"><strong>No activity yet</strong><p>Changes to clients, targets and the ledger show up here.</p></div>`;
+        return;
+    }
+    target.className = "table-wrap";
+    target.innerHTML = `
+        <table>
+            <thead>
+            <tr>
+                <th>When</th>
+                <th>Action</th>
+                ${allClients ? "<th>Client</th>" : ""}
+                <th>Details</th>
+            </tr>
+            </thead>
+            <tbody>
+            ${data.entries.map((entry) => `
+                <tr>
+                    <td class="date-cell" title="${escapeHtml(new Date(entry.timestamp).toLocaleString())}">${escapeHtml(relativeTime(entry.timestamp))}</td>
+                    <td><span class="activity-badge ${classToken(entry.actionType)}">${escapeHtml(activityLabels[entry.actionType] || formatLabel(entry.actionType))}</span></td>
+                    ${allClients ? `<td>${escapeHtml(entry.clientName || "-")}</td>` : ""}
+                    <td>${escapeHtml(formatRecommendationText(entry.summary))}</td>
+                </tr>
+            `).join("")}
+            </tbody>
+        </table>
+    `;
 }
 
 async function loadClientData() {
@@ -916,7 +1046,8 @@ async function loadClientData() {
         loadCurrentAllocation(),
         loadDrift(),
         loadRecommendations(),
-        loadTransactions()
+        loadTransactions(),
+        currentPage() === "activity" ? loadActivity() : null
     ]);
 }
 
@@ -1033,6 +1164,10 @@ function bind() {
     onSubmit("transactionForm", recordTransactionFromForm);
     onClick("loadTransactionsBtn", loadTransactions);
     onClick("saveTargetBtn", saveTarget);
+    onClick("loadActivityBtn", loadActivity);
+    $("activityScope").addEventListener("change", () => safely(loadActivity));
+    $("activityIncludeViews").addEventListener("change", () => safely(loadActivity));
+    bindLedgerActions();
     $("resetTargetBtn").addEventListener("click", () => setTarget(state.savedTarget, state.savedTarget));
     $("useModelBtn").addEventListener("click", () => setTarget(modelFor(selectedClient()?.riskCategory), state.savedTarget));
     $("targetAllocation").addEventListener("input", onTargetInput);

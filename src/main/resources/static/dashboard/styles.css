@@ -1275,3 +1275,116 @@ label + label.asset-label {
 .warning-text {
     color: var(--warning) !important;
 }
+
+/* Ledger reversals */
+tr.is-reversed td {
+    color: var(--text-muted);
+}
+
+tr.is-reversed .currency-value {
+    text-decoration: line-through;
+}
+
+.ledger-note {
+    color: var(--text-muted);
+    font-size: 11px;
+}
+
+.date-cell {
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.reversal-form {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.reversal-form input {
+    width: 220px;
+    height: 30px;
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
+/* Activity feed */
+.activity-filters {
+    gap: 14px;
+}
+
+.inline-control,
+.checkbox-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+label + label.inline-control,
+label + label.checkbox-control {
+    margin-top: 0;
+}
+
+.inline-control select {
+    width: auto;
+    height: 30px;
+    padding: 4px 30px 4px 10px;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.checkbox-control input {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--accent);
+}
+
+.activity-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 20px;
+    padding: 2px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.activity-badge.transaction_reversed {
+    border-color: rgba(248, 113, 113, 0.3);
+    color: var(--negative);
+}
+
+.activity-badge.target_allocation_changed {
+    border-color: rgba(59, 130, 246, 0.4);
+    color: var(--accent);
+}
+
+.activity-badge.transaction_added,
+.activity-badge.client_created {
+    border-color: rgba(52, 211, 153, 0.3);
+    color: var(--positive);
+}
+
+@media (max-width: 760px) {
+    .activity-filters {
+        flex-wrap: wrap;
+    }
+
+    .reversal-form {
+        flex-wrap: wrap;
+    }
+}
+
+.transaction-badge.reversal {
+    border: 1px solid rgba(248, 113, 113, 0.3);
+    background: rgba(248, 113, 113, 0.1);
+    color: var(--negative);
+}
