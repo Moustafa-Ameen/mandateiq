@@ -981,7 +981,8 @@ tbody tr:hover {
     white-space: nowrap;
 }
 
-@media (max-width: 1380px) {
+/* The three-column hero needs ~1590px of viewport; stack it below that so the legend never clips. */
+@media (max-width: 1600px) {
     .hero-content {
         grid-template-columns: 1fr;
     }
@@ -993,7 +994,9 @@ tbody tr:hover {
         border-top: 1px solid var(--border);
         padding-top: 20px;
     }
+}
 
+@media (max-width: 1380px) {
     .inline-form,
     .transaction-form {
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1084,5 +1087,181 @@ tbody tr:hover {
     .breadcrumb-bar {
         padding-left: 12px;
         padding-right: 12px;
+    }
+}
+
+/* Busy and disabled states */
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+button.is-busy {
+    position: relative;
+    color: transparent !important;
+    opacity: 0.8;
+    cursor: progress;
+}
+
+button.is-busy::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--text-secondary);
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.button-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.sidebar-label strong.offline {
+    color: var(--text-muted);
+}
+
+/* Target allocation editor */
+.target-editor .allocation-row.editable {
+    grid-template-columns: 150px minmax(0, 1fr) 84px;
+    min-height: 48px;
+}
+
+.asset-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+label + label.asset-label {
+    margin-top: 0;
+}
+
+.target-range {
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.pct-field {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.pct-field span {
+    color: var(--text-muted);
+    font-family: var(--mono);
+}
+
+.pct-input {
+    height: 32px;
+    padding: 4px 6px;
+    font-family: var(--mono);
+    text-align: right;
+}
+
+.target-footer {
+    display: grid;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+}
+
+.target-total {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr) 84px;
+    align-items: center;
+    gap: 14px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.target-total strong {
+    font-family: var(--mono);
+    font-size: 14px;
+    letter-spacing: 0;
+    text-align: right;
+}
+
+.total-ok {
+    color: var(--positive);
+}
+
+.total-off {
+    color: var(--warning);
+}
+
+.total-track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--bg-elevated);
+}
+
+.total-fill {
+    height: 100%;
+    background: var(--warning);
+    transition: width 150ms ease;
+}
+
+.total-fill.ok {
+    background: var(--positive);
+}
+
+.total-fill.over {
+    background: var(--negative);
+}
+
+.target-feedback {
+    min-height: 20px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.target-feedback.warning {
+    color: var(--warning);
+}
+
+.target-feedback.positive {
+    color: var(--positive);
+}
+
+.target-feedback ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+}
+
+.target-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+@media (max-width: 760px) {
+    .target-editor .allocation-row.editable,
+    .target-total {
+        grid-template-columns: 110px minmax(0, 1fr) 76px;
+        gap: 10px;
     }
 }

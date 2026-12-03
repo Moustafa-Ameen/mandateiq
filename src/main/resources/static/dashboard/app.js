@@ -1,7 +1,10 @@
 const state = {
     token: localStorage.getItem("mandateIqToken") || "",
     selectedClientId: localStorage.getItem("mandateIqSelectedClientId") || "",
-    clients: []
+    clients: [],
+    target: {},
+    savedTarget: null,
+    targetCheck: { seq: 0, status: "idle", notes: [], message: "" }
 };
 
 const colors = {
@@ -21,6 +24,16 @@ const defaultTarget = [
     ["ALTERNATIVES", 5],
     ["REAL_ESTATE", 5]
 ];
+
+const assetOrder = defaultTarget.map(([assetClass]) => assetClass);
+
+// Model portfolios that satisfy AllocationSuitabilityService for each risk category.
+const modelPortfolios = {
+    CONSERVATIVE: { GLOBAL_EQUITY: 20, GCC_EQUITY: 10, BONDS: 45, CASH: 15, ALTERNATIVES: 5, REAL_ESTATE: 5 },
+    BALANCED: { GLOBAL_EQUITY: 35, GCC_EQUITY: 15, BONDS: 30, CASH: 10, ALTERNATIVES: 5, REAL_ESTATE: 5 },
+    GROWTH: { GLOBAL_EQUITY: 45, GCC_EQUITY: 15, BONDS: 20, CASH: 5, ALTERNATIVES: 10, REAL_ESTATE: 5 },
+    AGGRESSIVE: Object.fromEntries(defaultTarget)
+};
 
 const sampleHoldings = [
     { symbol: "VT", name: "Vanguard Total World Stock ETF", assetClass: "GLOBAL_EQUITY", marketValue: 50000, currency: "USD" },
@@ -140,26 +153,62 @@ async function request(path, options = {}) {
 
     const response = await fetch(path, { ...options, headers });
     const text = await response.text();
-    const data = text ? JSON.parse(text) : null;
+    let data = null;
+    if (text) {
+        try {
+            data = JSON.parse(text);
+        } catch {
+            data = null;
+        }
+    }
+
+    if (response.status === 401 && state.token && !path.startsWith("/api/v1/auth/")) {
+        expireSession();
+        throw new Error("Your session expired. Log in again to continue.");
+    }
 
     if (!response.ok) {
-        throw new Error(data?.messages?.join(" ") || `Request failed with ${response.status}`);
+        throw new Error(data?.messages?.join(" ") || `Request failed with ${response.status} ${response.statusText}`.trim());
     }
 
     return data;
 }
 
-async function safely(action) {
+function expireSession() {
+    state.token = "";
+    localStorage.removeItem("mandateIqToken");
+    syncSession();
+}
+
+async function safely(action, button) {
+    if (button?.disabled) {
+        return;
+    }
+    if (button) {
+        button.disabled = true;
+        button.classList.add("is-busy");
+        button.setAttribute("aria-busy", "true");
+    }
     try {
         clearNotice();
         await action();
     } catch (error) {
         notice(error.message, "error");
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.classList.remove("is-busy");
+            button.removeAttribute("aria-busy");
+            if (button.id === "saveTargetBtn") {
+                updateTargetSummary();
+            }
+        }
     }
 }
 
 function syncSession() {
     $("sessionState").textContent = state.token ? "Online" : "Offline";
+    $("sessionState").classList.toggle("offline", !state.token);
 }
 
 function currentPage() {
@@ -328,6 +377,11 @@ function renderClient(client) {
     $("profileRiskScore").textContent = client?.riskScore ?? "-";
     $("riskMeterFill").style.width = client ? `${Math.min((client.riskScore / 30) * 100, 100)}%` : "0%";
     populateProfileFields(client);
+    if (!client) {
+        setTarget(Object.fromEntries(defaultTarget), null);
+    } else {
+        updateTargetSummary();
+    }
 }
 
 function selectedClientId() {
@@ -337,36 +391,214 @@ function selectedClientId() {
     return state.selectedClientId;
 }
 
+function selectedClient() {
+    return state.clients.find((client) => client.id === state.selectedClientId) || null;
+}
+
+function modelFor(riskCategory) {
+    return { ...(modelPortfolios[riskCategory] || modelPortfolios.BALANCED) };
+}
+
+function normalizedTarget(map) {
+    return Object.fromEntries(assetOrder.map((assetClass) => [assetClass, Number(map?.[assetClass] || 0)]));
+}
+
+function hundredths(value) {
+    return Math.round(Number(value || 0) * 100);
+}
+
+function targetTotalHundredths() {
+    return assetOrder.reduce((sum, assetClass) => sum + hundredths(state.target[assetClass]), 0);
+}
+
+function targetIsDirty() {
+    if (!state.savedTarget) {
+        return true;
+    }
+    return assetOrder.some((assetClass) => hundredths(state.target[assetClass]) !== hundredths(state.savedTarget[assetClass]));
+}
+
+function targetPayload() {
+    return {
+        allocations: assetOrder.map((assetClass) => ({ assetClass, percentage: Number(state.target[assetClass] || 0) }))
+    };
+}
+
+function setTarget(map, savedMap) {
+    state.target = normalizedTarget(map);
+    state.savedTarget = savedMap ? normalizedTarget(savedMap) : null;
+    renderTargetEditor();
+    scheduleTargetCheck();
+}
+
+function renderTargetEditor() {
+    $("targetAllocation").innerHTML = assetOrder.map((assetClass) => {
+        const label = escapeHtml(formatLabel(assetClass));
+        const value = Number(state.target[assetClass] || 0);
+        return `
+            <div class="allocation-row editable" data-asset="${assetClass}">
+                <label class="asset-label" for="target-${assetClass}">
+                    <span class="swatch" style="background:${colorFor(assetClass)}"></span>${label}
+                </label>
+                <input class="target-range" type="range" min="0" max="100" step="1" value="${value}"
+                       data-target-range="${assetClass}" aria-label="${label} target percentage"
+                       style="accent-color:${colorFor(assetClass)}">
+                <div class="pct-field">
+                    <input class="pct-input" id="target-${assetClass}" type="number" min="0" max="100" step="0.5"
+                           inputmode="decimal" value="${value}" data-target-input="${assetClass}">
+                    <span>%</span>
+                </div>
+            </div>
+        `;
+    }).join("");
+    updateTargetSummary();
+}
+
+function onTargetInput(event) {
+    const rangeAsset = event.target.dataset.targetRange;
+    const inputAsset = event.target.dataset.targetInput;
+    const assetClass = rangeAsset || inputAsset;
+    if (!assetClass) {
+        return;
+    }
+    const parsed = Number.parseFloat(event.target.value);
+    const value = Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : 0;
+    state.target[assetClass] = value;
+    const row = event.target.closest(".allocation-row");
+    if (rangeAsset) {
+        row.querySelector("[data-target-input]").value = value;
+    } else {
+        row.querySelector("[data-target-range]").value = value;
+    }
+    scheduleTargetCheck();
+}
+
+function onTargetInputBlur(event) {
+    const assetClass = event.target.dataset.targetInput;
+    if (assetClass) {
+        event.target.value = Number(state.target[assetClass] || 0);
+    }
+}
+
+let targetCheckTimer = null;
+
+function scheduleTargetCheck() {
+    clearTimeout(targetCheckTimer);
+    const check = state.targetCheck;
+    check.seq += 1;
+    check.notes = [];
+    check.message = "";
+    const client = selectedClient();
+    if (!client || !state.token || targetTotalHundredths() !== 10000) {
+        check.status = "idle";
+        updateTargetSummary();
+        return;
+    }
+    check.status = "checking";
+    updateTargetSummary();
+    const seq = check.seq;
+    targetCheckTimer = setTimeout(async () => {
+        try {
+            const data = await request(`/api/v1/clients/${client.id}/target-allocation/check`, {
+                method: "POST",
+                body: JSON.stringify(targetPayload())
+            });
+            if (seq !== check.seq) {
+                return;
+            }
+            check.notes = data.suitabilityNotes || [];
+            check.status = check.notes.length ? "unsuitable" : "suitable";
+        } catch (error) {
+            if (seq !== check.seq) {
+                return;
+            }
+            check.status = "error";
+            check.message = error.message;
+        }
+        updateTargetSummary();
+    }, 300);
+}
+
+function withArticle(word) {
+    return `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word}`;
+}
+
+function updateTargetSummary() {
+    const totalEl = $("targetTotal");
+    if (!totalEl) {
+        return;
+    }
+    const total = targetTotalHundredths();
+    const client = selectedClient();
+    const check = state.targetCheck;
+    const dirty = targetIsDirty();
+
+    totalEl.textContent = pct(total / 100);
+    totalEl.className = total === 10000 ? "total-ok" : "total-off";
+    const fill = $("targetTotalFill");
+    fill.style.width = `${Math.min(total / 100, 100)}%`;
+    fill.className = `total-fill ${total === 10000 ? "ok" : total > 10000 ? "over" : ""}`;
+
+    let tone = "";
+    let html = "";
+    if (total !== 10000) {
+        tone = "warning";
+        const diff = Math.abs(total - 10000) / 100;
+        html = total < 10000 ? `Allocate <strong>${pct(diff)}</strong> more to reach 100%.` : `Over by <strong>${pct(diff)}</strong>. Reduce a slice to reach 100%.`;
+    } else if (!client) {
+        html = "Select a client to check this mix against their risk category.";
+    } else if (!state.token) {
+        html = "Log in to check suitability and save.";
+    } else if (check.status === "checking") {
+        html = "Checking suitability…";
+    } else if (check.status === "unsuitable") {
+        tone = "warning";
+        html = `<strong>Not suitable for ${escapeHtml(withArticle(formatLabel(client.riskCategory)))} client:</strong>
+            <ul>${check.notes.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}</ul>`;
+    } else if (check.status === "error") {
+        tone = "warning";
+        html = escapeHtml(check.message);
+    } else if (check.status === "suitable") {
+        tone = "positive";
+        html = dirty
+            ? `Suitable for ${escapeHtml(withArticle(formatLabel(client.riskCategory)))} client. Unsaved changes.`
+            : `Saved and suitable for ${escapeHtml(withArticle(formatLabel(client.riskCategory)))} client.`;
+    }
+    const feedback = $("targetFeedback");
+    feedback.className = `target-feedback ${tone}`;
+    feedback.innerHTML = html;
+
+    const saveBtn = $("saveTargetBtn");
+    if (!saveBtn.classList.contains("is-busy")) {
+        saveBtn.disabled = !(client && state.token && total === 10000 && check.status === "suitable" && dirty);
+    }
+    $("resetTargetBtn").disabled = !state.savedTarget || !dirty;
+    const modelBtn = $("useModelBtn");
+    modelBtn.disabled = !client;
+    modelBtn.textContent = client ? `Use ${formatLabel(client.riskCategory)} model` : "Use model portfolio";
+}
+
 async function saveTarget() {
-    const allocations = defaultTarget.map(([assetClass, percentage]) => ({ assetClass, percentage }));
+    const payload = targetPayload();
     await request(`/api/v1/clients/${selectedClientId()}/target-allocation`, {
         method: "PUT",
-        body: JSON.stringify({ allocations })
+        body: JSON.stringify(payload)
     });
-    renderTarget(allocations);
+    state.savedTarget = normalizedTarget(state.target);
+    updateTargetSummary();
     notice("Target allocation saved");
+    await Promise.allSettled([loadDrift(), loadRecommendations()]);
     updateTimestamp();
 }
 
 async function loadTargetAllocation() {
     const data = await request(`/api/v1/clients/${selectedClientId()}/target-allocation`);
     if (data.allocations?.length) {
-        renderTarget(data.allocations);
+        const saved = Object.fromEntries(data.allocations.map((slice) => [slice.assetClass, Number(slice.percentage)]));
+        setTarget(saved, saved);
     } else {
-        renderTarget(defaultTarget.map(([assetClass, percentage]) => ({ assetClass, percentage })));
+        setTarget(modelFor(selectedClient()?.riskCategory), null);
     }
-}
-
-function renderTarget(allocations) {
-    $("targetAllocation").innerHTML = allocations.map((slice) => `
-        <div class="allocation-row">
-            <span>${escapeHtml(formatLabel(slice.assetClass))}</span>
-            <div class="progress-track">
-                <div class="progress-fill" style="width:${boundedPercent(slice.percentage)}%; background:${colorFor(slice.assetClass)}"></div>
-            </div>
-            <strong>${pct(slice.percentage)}</strong>
-        </div>
-    `).join("");
 }
 
 async function addSampleHoldings() {
@@ -667,6 +899,7 @@ async function runDemo() {
         await createClient();
     }
 
+    setTarget(modelFor(selectedClient()?.riskCategory), null);
     await saveTarget();
     await addSampleHoldings();
     await loadDrift();
@@ -687,46 +920,64 @@ async function ensureDeposit() {
 
 function bindEmptyStateActions() {
     document.addEventListener("click", (event) => {
-        const action = event.target?.dataset?.emptyAction;
+        const button = event.target?.closest?.("[data-empty-action]");
+        const action = button?.dataset.emptyAction;
         if (!action) {
             return;
         }
         if (action === "holdings") {
-            safely(addSampleHoldings);
+            safely(addSampleHoldings, button);
         }
         if (action === "recommendations") {
-            safely(loadRecommendations);
+            safely(loadRecommendations, button);
         }
         if (action === "deposit") {
-            safely(recordTransactionFromForm);
+            safely(recordTransactionFromForm, button);
         }
     });
 }
 
+function onClick(id, action) {
+    const button = $(id);
+    button.addEventListener("click", () => safely(action, button));
+}
+
+function onSubmit(formId, action) {
+    const form = $(formId);
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        safely(() => action(event), form.querySelector("button[type=submit]"));
+    });
+}
+
 function bind() {
-    $("loginBtn").addEventListener("click", () => safely(login));
-    $("registerBtn").addEventListener("click", () => safely(register));
+    onClick("loginBtn", login);
+    onClick("registerBtn", register);
     $("logoutBtn").addEventListener("click", logout);
-    $("refreshClientsBtn").addEventListener("click", () => safely(loadEverything));
-    $("createClientBtn").addEventListener("click", () => safely(createClient));
-    $("runDemoBtn").addEventListener("click", () => safely(runDemo));
-    $("loadEverythingBtn").addEventListener("click", () => safely(loadEverything));
-    $("saveAllocationBtn").addEventListener("click", () => safely(saveTarget));
-    $("addSampleHoldingsBtn").addEventListener("click", () => safely(addSampleHoldings));
-    $("holdingForm").addEventListener("submit", (event) => safely(() => addHoldingFromForm(event)));
-    $("loadHoldingsBtn").addEventListener("click", () => safely(loadHoldings));
-    $("loadAllocationBtn").addEventListener("click", () => safely(loadCurrentAllocation));
-    $("loadDriftBtn").addEventListener("click", () => safely(loadDrift));
-    $("loadRecommendationsBtn").addEventListener("click", () => safely(loadRecommendations));
-    $("transactionForm").addEventListener("submit", (event) => safely(() => recordTransactionFromForm(event)));
-    $("loadTransactionsBtn").addEventListener("click", () => safely(loadTransactions));
+    onClick("refreshClientsBtn", loadEverything);
+    onClick("createClientBtn", createClient);
+    onClick("runDemoBtn", runDemo);
+    onClick("loadEverythingBtn", loadEverything);
+    onClick("addSampleHoldingsBtn", addSampleHoldings);
+    onSubmit("holdingForm", addHoldingFromForm);
+    onClick("loadHoldingsBtn", loadHoldings);
+    onClick("loadAllocationBtn", loadCurrentAllocation);
+    onClick("loadDriftBtn", loadDrift);
+    onClick("loadRecommendationsBtn", loadRecommendations);
+    onSubmit("transactionForm", recordTransactionFromForm);
+    onClick("loadTransactionsBtn", loadTransactions);
+    onClick("saveTargetBtn", saveTarget);
+    $("resetTargetBtn").addEventListener("click", () => setTarget(state.savedTarget, state.savedTarget));
+    $("useModelBtn").addEventListener("click", () => setTarget(modelFor(selectedClient()?.riskCategory), state.savedTarget));
+    $("targetAllocation").addEventListener("input", onTargetInput);
+    $("targetAllocation").addEventListener("focusout", onTargetInputBlur);
     window.addEventListener("hashchange", route);
     bindEmptyStateActions();
 }
 
-renderTarget(defaultTarget.map(([assetClass, percentage]) => ({ assetClass, percentage })));
 syncSession();
 bind();
+setTarget(Object.fromEntries(defaultTarget), null);
 route();
 updateTimestamp();
 

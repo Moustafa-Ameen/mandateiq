@@ -1,6 +1,10 @@
 package com.example.portfolio.security;
 
+import com.example.portfolio.allocation.AllocationDtos.AllocationSliceRequest;
+import com.example.portfolio.allocation.AllocationDtos.TargetAllocationRequest;
+import com.example.portfolio.allocation.TargetAllocationService;
 import com.example.portfolio.auth.AdvisorRepository;
+import com.example.portfolio.common.AssetClass;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,6 +13,10 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,11 +36,38 @@ class FlywayPostgresIntegrationTest {
         registry.add("spring.datasource.password", postgres::getPassword);
     }
 
+    private static final UUID SEED_CLIENT_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
     @Autowired
     private AdvisorRepository advisorRepository;
+
+    @Autowired
+    private TargetAllocationService targetAllocationService;
 
     @Test
     void appliesFlywayMigrationsAndLoadsSeedAdvisor() {
         assertThat(advisorRepository.findByEmail("advisor@example.com")).isPresent();
+    }
+
+    @Test
+    void replacesAnExistingTargetAllocationWithoutUniqueConstraintViolation() {
+        UUID advisorId = advisorRepository.findByEmail("advisor@example.com").orElseThrow().getId();
+        TargetAllocationRequest request = new TargetAllocationRequest(List.of(
+                slice(AssetClass.GLOBAL_EQUITY, 45),
+                slice(AssetClass.GCC_EQUITY, 20),
+                slice(AssetClass.BONDS, 15),
+                slice(AssetClass.CASH, 5),
+                slice(AssetClass.ALTERNATIVES, 10),
+                slice(AssetClass.REAL_ESTATE, 5)
+        ));
+
+        targetAllocationService.replace(advisorId, SEED_CLIENT_ID, request);
+        targetAllocationService.replace(advisorId, SEED_CLIENT_ID, request);
+
+        assertThat(targetAllocationService.get(advisorId, SEED_CLIENT_ID).allocations()).hasSize(6);
+    }
+
+    private static AllocationSliceRequest slice(AssetClass assetClass, int percentage) {
+        return new AllocationSliceRequest(assetClass, BigDecimal.valueOf(percentage));
     }
 }
