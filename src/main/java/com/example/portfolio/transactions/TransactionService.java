@@ -66,6 +66,12 @@ public class TransactionService {
         ClientProfile client = clientService.getOwnedClient(advisorId, clientId);
         TransactionRecord original = transactionRepository.findByIdAndClientId(transactionId, clientId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Transaction not found"));
+        if (original.getType() == TransactionType.REVERSAL) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "A reversal cannot itself be reversed");
+        }
+        if (transactionRepository.existsByReversalOf(original.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "This transaction has already been reversed");
+        }
         TransactionRecord reversal = transactionRepository.save(new TransactionRecord(
                 client,
                 TransactionType.REVERSAL,
@@ -77,8 +83,9 @@ public class TransactionService {
                 original.getId(),
                 advisor
         ));
-        auditService.log("TRANSACTION_ADDED", advisorId, clientId,
-                "Recorded reversal for transaction " + original.getId());
+        auditService.log("TRANSACTION_REVERSED", advisorId, clientId,
+                "Reversed " + original.getType() + " of " + original.getAmount() + " " + original.getCurrency()
+                        + ": " + request.reason());
         return TransactionResponse.from(reversal);
     }
 

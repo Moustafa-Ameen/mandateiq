@@ -10,4 +10,6 @@ public interface TransactionRepository extends JpaRepository<TransactionRecord, 
     List<TransactionRecord> findByClientIdOrderByCreatedAtDesc(UUID clientId);
 
     Optional<TransactionRecord> findByIdAndClientId(UUID id, UUID clientId);
+
+    boolean existsByReversalOf(UUID reversalOf);
 }
