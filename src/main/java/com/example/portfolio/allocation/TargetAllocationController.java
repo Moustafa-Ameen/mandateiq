@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,6 +34,16 @@ public class TargetAllocationController {
             @Valid @RequestBody TargetAllocationRequest request
     ) {
         return targetAllocationService.replace(advisor.id(), clientId, request);
+    }
+
+    @PostMapping("/check")
+    @Operation(summary = "Check a proposed target allocation against the client's risk category without saving it")
+    TargetAllocationResponse check(
+            @AuthenticationPrincipal AdvisorPrincipal advisor,
+            @PathVariable UUID clientId,
+            @Valid @RequestBody TargetAllocationRequest request
+    ) {
+        return targetAllocationService.check(advisor.id(), clientId, request);
     }
 
     @GetMapping

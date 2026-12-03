@@ -10,6 +10,18 @@ MandateIQ is a Spring Boot wealth-management platform for advisor-led suitabilit
 
 This is my strongest backend portfolio project: it shows realistic domain modeling, secured REST APIs, PostgreSQL persistence, schema migrations, automated tests, CI, API documentation, Docker deployment, and a built-in advisor dashboard.
 
+## Screenshots
+
+![Portfolio overview with risk score, portfolio value, drift status and current exposure](docs/screenshots/overview.png)
+
+The mandate target editor checks each proposed mix against the client's risk category as you type, using the same suitability rules the API enforces on save:
+
+![Target allocation editor showing live suitability warnings](docs/screenshots/target-editor.png)
+
+Suitability-aware rebalancing tickets and the immutable transaction ledger:
+
+![Rebalancing recommendations and transaction ledger](docs/screenshots/trades.png)
+
 ## Run the Demo
 
 There is no public deployment right now. Run it locally with `docker compose up --build`, then open the dashboard at `http://localhost:8080/dashboard/`. See [Setup](#setup) for details.
@@ -45,7 +57,8 @@ MandateIQ models a simplified advisor workflow:
 - JWT advisor authentication with register/login endpoints
 - Client CRUD with questionnaire-based risk scoring
 - Risk categories: `CONSERVATIVE`, `BALANCED`, `GROWTH`, `AGGRESSIVE`
-- Target allocation management across six asset classes
+- Target allocation management across six asset classes, with an interactive editor and model portfolios per risk category
+- Dry-run suitability check (`POST /target-allocation/check`) for live feedback before saving
 - Allocation total validation and suitability checks by client risk category
 - Holdings capture with current portfolio value and allocation percentages
 - Immutable transaction ledger with reversal transactions
@@ -125,6 +138,7 @@ From there you can:
 - Build a demo mandate in one click
 - Watch exposure, drift, and recommendation views update from live API data
 - Review client risk profile and mandate details
+- Edit the target allocation with sliders, start from a model portfolio for the client's risk category, and see suitability warnings before saving
 - View a donut chart of current exposure
 - Compare target allocation against live holdings
 - Run a drift report with threshold status

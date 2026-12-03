@@ -178,6 +178,10 @@ function createServer() {
             await readBody(request);
             return sendJson(response, client, 201);
         }
+        if (url.pathname.endsWith("/target-allocation/check")) {
+            const payload = await readBody(request);
+            return sendJson(response, { allocations: payload.allocations || target, suitabilityNotes: [] });
+        }
         if (url.pathname.endsWith("/target-allocation") && request.method === "PUT") {
             await readBody(request);
             return sendJson(response, { clientId: client.id, allocations: target });

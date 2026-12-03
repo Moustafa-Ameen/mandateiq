@@ -72,7 +72,7 @@
         <div id="breadcrumb">Clients / <span id="breadcrumbClient">No Client</span> / Portfolio View</div>
         <div class="breadcrumb-meta">
             <span id="lastUpdated" class="status-badge">Last updated -</span>
-            <span id="notice" class="status-badge">Risk scoring updates on creation</span>
+            <span id="notice" class="status-badge" role="status" aria-live="polite">Risk scoring updates on creation</span>
         </div>
     </section>
 
@@ -177,7 +177,7 @@
 
                 <aside class="card action-panel">
                     <div class="card-label">Current Exposure</div>
-                    <button id="saveAllocationBtn" class="ghost-button">Save Target</button>
+                    <a href="#drift" class="ghost-button button-link">Edit Target</a>
                     <button id="addSampleHoldingsBtn" class="ghost-button">Add Demo Holdings</button>
                     <button id="loadAllocationBtn" class="ghost-button">Refresh Exposure</button>
                     <button id="loadDriftBtn" class="primary-button">Run Drift</button>
@@ -213,9 +213,24 @@
 
         <div class="page" id="page-drift">
             <section class="two-column">
-                <section class="card">
-                    <div class="card-label">Mandate Target</div>
-                    <div id="targetAllocation" class="allocation-list"></div>
+                <section class="card target-card">
+                    <div class="table-header-bar">
+                        <div class="card-label">Mandate Target</div>
+                        <button id="useModelBtn" class="ghost-button compact-button" type="button">Use model portfolio</button>
+                    </div>
+                    <div id="targetAllocation" class="allocation-list target-editor"></div>
+                    <div class="target-footer">
+                        <div class="target-total">
+                            <span>Total</span>
+                            <div class="total-track"><div id="targetTotalFill" class="total-fill"></div></div>
+                            <strong id="targetTotal">100.00%</strong>
+                        </div>
+                        <div id="targetFeedback" class="target-feedback" aria-live="polite"></div>
+                        <div class="target-actions">
+                            <button id="resetTargetBtn" class="ghost-button compact-button" type="button">Reset</button>
+                            <button id="saveTargetBtn" class="primary-button compact-button" type="button">Save target</button>
+                        </div>
+                    </div>
                 </section>
 
                 <section class="card">

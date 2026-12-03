@@ -62,6 +62,17 @@ public class TargetAllocationService {
     }
 
     @Transactional(readOnly = true)
+    public TargetAllocationResponse check(UUID advisorId, UUID clientId, TargetAllocationRequest request) {
+        ClientProfile client = clientService.getOwnedClient(advisorId, clientId);
+        Map<AssetClass, BigDecimal> requested = normalizeAndValidate(request);
+        List<String> notes = suitabilityService.validate(client.getRiskCategory(), requested);
+        List<AllocationSliceResponse> slices = requested.entrySet().stream()
+                .map(entry -> new AllocationSliceResponse(entry.getKey(), entry.getValue()))
+                .toList();
+        return new TargetAllocationResponse(slices, notes);
+    }
+
+    @Transactional(readOnly = true)
     public TargetAllocationResponse get(UUID advisorId, UUID clientId) {
         clientService.getOwnedClient(advisorId, clientId);
         return response(targetAllocationRepository.findByClientId(clientId), List.of());
