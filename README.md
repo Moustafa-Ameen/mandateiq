@@ -65,6 +65,7 @@ MandateIQ models a simplified advisor workflow:
 - Portfolio drift reports with configurable threshold, defaulting to `5%`
 - Rebalancing recommendations with suitability warnings
 - Audit logs for important advisor actions
+- Book summary header (`GET /api/v1/advisor/summary`): AUM, client count, clients outside the drift band, unsuitable or missing targets, and last activity
 - Built-in animated advisor dashboard served by Spring Boot
 - Flyway-managed PostgreSQL schema and seed data
 - Swagger/OpenAPI documentation

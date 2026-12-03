@@ -40,4 +40,12 @@ public class AuditLog {
         this.clientId = clientId;
         this.summary = summary;
     }
+
+    public String getActionType() {
+        return actionType;
+    }
+
+    public Instant getTimestamp() {
+        return timestamp;
+    }
 }
