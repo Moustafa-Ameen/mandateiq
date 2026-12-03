@@ -41,6 +41,22 @@ public class AuditLog {
         this.summary = summary;
     }
 
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getAdvisorId() {
+        return advisorId;
+    }
+
+    public UUID getClientId() {
+        return clientId;
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+
     public String getActionType() {
         return actionType;
     }

@@ -61,6 +61,7 @@
         <a href="#overview" data-page="overview">Portfolio Overview</a>
         <a href="#drift" data-page="drift">Drift Analysis</a>
         <a href="#trades" data-page="trades">Trades</a>
+        <a href="#activity" data-page="activity">Activity</a>
     </nav>
 
     <section class="breadcrumb-bar">
@@ -276,6 +277,28 @@
                     <button id="recordTransactionBtn" class="primary-button" type="submit">Record</button>
                 </form>
                 <div id="transactions" class="table-wrap muted">No transactions loaded</div>
+            </section>
+        </div>
+
+        <div class="page" id="page-activity">
+            <section class="card table-card">
+                <div class="table-header-bar">
+                    <div class="card-label">Activity</div>
+                    <div class="table-actions activity-filters">
+                        <label class="inline-control">Scope
+                            <select id="activityScope">
+                                <option value="client">Selected client</option>
+                                <option value="all">All clients</option>
+                            </select>
+                        </label>
+                        <label class="checkbox-control">
+                            <input id="activityIncludeViews" type="checkbox">
+                            Include report views
+                        </label>
+                        <button id="loadActivityBtn" class="icon-button" title="Refresh activity" aria-label="Refresh activity">&#8635;</button>
+                    </div>
+                </div>
+                <div id="activityFeed" class="table-wrap muted">No activity loaded</div>
             </section>
         </div>
     </section>

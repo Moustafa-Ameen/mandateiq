@@ -18,9 +18,13 @@ The mandate target editor checks each proposed mix against the client's risk cat
 
 ![Target allocation editor showing live suitability warnings](docs/screenshots/target-editor.png)
 
-Suitability-aware rebalancing tickets and the immutable transaction ledger:
+Suitability-aware rebalancing tickets and the immutable transaction ledger, where entries are corrected by reversal rather than edited:
 
 ![Rebalancing recommendations and transaction ledger](docs/screenshots/trades.png)
+
+The activity feed reads the audit log, for one client or the whole book:
+
+![Activity feed built from the audit log](docs/screenshots/activity.png)
 
 ## Run the Demo
 
@@ -61,10 +65,10 @@ MandateIQ models a simplified advisor workflow:
 - Dry-run suitability check (`POST /target-allocation/check`) for live feedback before saving
 - Allocation total validation and suitability checks by client risk category
 - Holdings capture with current portfolio value and allocation percentages
-- Immutable transaction ledger with reversal transactions
+- Immutable transaction ledger with reversal transactions; each entry can be reversed once, and reversals cannot be reversed (enforced in the database)
 - Portfolio drift reports with configurable threshold, defaulting to `5%`
 - Rebalancing recommendations with suitability warnings
-- Audit logs for important advisor actions
+- Audit logs for important advisor actions, with an activity feed (`GET /api/v1/audit-logs`) filterable by client and by whether to include report views
 - Book summary header (`GET /api/v1/advisor/summary`): AUM, client count, clients outside the drift band, unsuitable or missing targets, and last activity
 - Built-in animated advisor dashboard served by Spring Boot
 - Flyway-managed PostgreSQL schema and seed data
@@ -144,7 +148,8 @@ From there you can:
 - Compare target allocation against live holdings
 - Run a drift report with threshold status
 - Review buy/sell rebalance tickets
-- Record and view ledger entries
+- Record and view ledger entries, and reverse an entry with a reason
+- Browse the activity feed for the selected client or the whole book
 
 ## Setup
 
